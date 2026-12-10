@@ -1,0 +1,237 @@
+package com.oriontek.clientes.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.oriontek.clientes.repository.ClienteRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ClienteDireccionIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private ClienteRepository clienteRepository;
+
+    @BeforeEach
+    void limpiarBaseDeDatos() {
+        clienteRepository.deleteAll();
+    }
+
+    @Test
+    void flujoCompletoClientesYMultiplesDireccionesCQRS() throws Exception {
+        String crearClienteJson = """
+                {
+                  "nombre": "Laura",
+                  "apellido": "Martínez",
+                  "documentoIdentidad": "001-5556667-8",
+                  "correo": "laura.martinez@oriontek.do",
+                  "telefono": "809-555-8899",
+                  "activo": true,
+                  "direcciones": [
+                    {
+                      "tipo": "RESIDENCIAL",
+                      "calle": "Av. Sarasota",
+                      "numero": "42",
+                      "sector": "Bella Vista",
+                      "ciudad": "Santo Domingo",
+                      "provincia": "Distrito Nacional",
+                      "codigoPostal": "10111",
+                      "pais": "República Dominicana",
+                      "referencia": "Edificio Mirador",
+                      "principal": true
+                    },
+                    {
+                      "tipo": "OFICINA",
+                      "calle": "Av. 27 de Febrero",
+                      "numero": "310",
+                      "sector": "Evaristo Morales",
+                      "ciudad": "Santo Domingo",
+                      "provincia": "Distrito Nacional",
+                      "codigoPostal": "10130",
+                      "pais": "República Dominicana",
+                      "referencia": "Piso 5",
+                      "principal": false
+                    }
+                  ]
+                }
+                """;
+
+        MvcResult createResult = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(crearClienteJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre", is("Laura")))
+                .andExpect(jsonPath("$.direcciones", hasSize(2)))
+                .andReturn();
+
+        JsonNode createdNode = objectMapper.readTree(createResult.getResponse().getContentAsString());
+        long clienteId = createdNode.get("id").asLong();
+        long dir1Id = createdNode.get("direcciones").get(0).get("id").asLong();
+        long dir2Id = createdNode.get("direcciones").get(1).get("id").asLong();
+
+        // Listar clientes con búsqueda
+        mockMvc.perform(get("/api/clientes")
+                        .param("search", "Laura")
+                        .param("soloActivos", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].totalDirecciones", is(2)));
+
+        // Agregar una tercera dirección
+        String terceraDireccionJson = """
+                {
+                  "tipo": "ENTREGA",
+                  "calle": "Calle El Conde",
+                  "numero": "15",
+                  "sector": "Zona Colonial",
+                  "ciudad": "Santo Domingo",
+                  "provincia": "Distrito Nacional",
+                  "codigoPostal": "10210",
+                  "pais": "República Dominicana",
+                  "referencia": "Almacén central",
+                  "principal": true
+                }
+                """;
+
+        MvcResult dirResult = mockMvc.perform(post("/api/clientes/{clienteId}/direcciones", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(terceraDireccionJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.principal", is(true)))
+                .andReturn();
+
+        long dir3Id = objectMapper.readTree(dirResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Verificar que hay 3 direcciones y solo la tercera es principal
+        mockMvc.perform(get("/api/clientes/{clienteId}/direcciones", clienteId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].id", is((int) dir3Id)))
+                .andExpect(jsonPath("$[0].principal", is(true)));
+
+        // Cambiar principal hacia dir2
+        mockMvc.perform(patch("/api/clientes/{clienteId}/direcciones/{direccionId}/principal", clienteId, dir2Id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.principal", is(true)));
+
+        // Actualizar dirección 1
+        String actualizarDirJson = """
+                {
+                  "tipo": "FACTURACION",
+                  "calle": "Av. Sarasota",
+                  "numero": "42-A",
+                  "sector": "Bella Vista",
+                  "ciudad": "Santo Domingo",
+                  "provincia": "Distrito Nacional",
+                  "codigoPostal": "10111",
+                  "pais": "República Dominicana",
+                  "referencia": "Torre A",
+                  "principal": false
+                }
+                """;
+        mockMvc.perform(put("/api/clientes/{clienteId}/direcciones/{direccionId}", clienteId, dir1Id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(actualizarDirJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipo", is("FACTURACION")))
+                .andExpect(jsonPath("$.numero", is("42-A")));
+
+        // Eliminar la dirección principal (dir2) y validar que otra pasa a ser principal
+        mockMvc.perform(delete("/api/clientes/{clienteId}/direcciones/{direccionId}", clienteId, dir2Id))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/clientes/{clienteId}/direcciones", clienteId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].principal", is(true)));
+
+        // Actualizar cliente
+        String actualizarClienteJson = """
+                {
+                  "nombre": "Laura Carolina",
+                  "apellido": "Martínez",
+                  "documentoIdentidad": "001-5556667-8",
+                  "correo": "laura.martinez@oriontek.do",
+                  "telefono": "809-555-9900",
+                  "activo": true
+                }
+                """;
+        mockMvc.perform(put("/api/clientes/{clienteId}", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(actualizarClienteJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre", is("Laura Carolina")));
+
+        // Eliminar cliente
+        mockMvc.perform(delete("/api/clientes/{clienteId}", clienteId))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/clientes/{clienteId}", clienteId))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void validacionYDuplicadosDevuelvenErroresEstructurados() throws Exception {
+        String invalidoJson = """
+                {
+                  "nombre": "",
+                  "apellido": "",
+                  "documentoIdentidad": "",
+                  "correo": "correo-invalido",
+                  "telefono": ""
+                }
+                """;
+
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidoJson))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.nombre").exists())
+                .andExpect(jsonPath("$.fieldErrors.correo").exists());
+
+        String validoJson = """
+                {
+                  "nombre": "Pedro",
+                  "apellido": "Castillo",
+                  "documentoIdentidad": "001-7778889-0",
+                  "correo": "pedro@oriontek.do",
+                  "telefono": "809-555-7788"
+                }
+                """;
+
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validoJson))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validoJson))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status", is(409)));
+    }
+}
