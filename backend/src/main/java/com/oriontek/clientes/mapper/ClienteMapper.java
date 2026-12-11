@@ -8,9 +8,6 @@ import com.oriontek.clientes.dto.DireccionResponse;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/**
- * Conversor explícito entre entidades de dominio y DTOs de lectura.
- */
 @Component
 public class ClienteMapper {
 

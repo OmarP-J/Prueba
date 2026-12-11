@@ -1,0 +1,148 @@
+{
+  "info": {
+    "name": "OrionTek - Control de Clientes y Direcciones",
+    "_postman_id": "d8c2a8b1-9f35-4d91-9b14-56e87c111001",
+    "description": "Colección de endpoints REST (CQRS) para gestionar clientes de OrionTek y sus N direcciones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "clienteId",
+      "value": "1"
+    },
+    {
+      "key": "direccionId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Healthcheck (Actuator)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/actuator/health"
+      }
+    },
+    {
+      "name": "Listar clientes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/clientes?page=0&size=10"
+      }
+    },
+    {
+      "name": "Obtener cliente por ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}"
+      }
+    },
+    {
+      "name": "Crear cliente con múltiples direcciones",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Laura\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"809-555-8899\",\n  \"activo\": true,\n  \"direcciones\": [\n    {\n      \"tipo\": \"RESIDENCIAL\",\n      \"calle\": \"Av. Sarasota\",\n      \"numero\": \"42\",\n      \"sector\": \"Bella Vista\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10111\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Edificio Mirador\",\n      \"principal\": true\n    },\n    {\n      \"tipo\": \"OFICINA\",\n      \"calle\": \"Av. 27 de Febrero\",\n      \"numero\": \"310\",\n      \"sector\": \"Evaristo Morales\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10130\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Piso 5\",\n      \"principal\": false\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes"
+      }
+    },
+    {
+      "name": "Actualizar cliente",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Laura Carolina\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"809-555-9900\",\n  \"activo\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}"
+      }
+    },
+    {
+      "name": "Eliminar cliente",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}"
+      }
+    },
+    {
+      "name": "Listar direcciones de un cliente",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones"
+      }
+    },
+    {
+      "name": "Obtener dirección por ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones/{{direccionId}}"
+      }
+    },
+    {
+      "name": "Agregar dirección a un cliente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"ENTREGA\",\n  \"calle\": \"Calle El Conde\",\n  \"numero\": \"15\",\n  \"sector\": \"Zona Colonial\",\n  \"ciudad\": \"Santo Domingo\",\n  \"provincia\": \"Distrito Nacional\",\n  \"codigoPostal\": \"10210\",\n  \"pais\": \"República Dominicana\",\n  \"referencia\": \"Almacén central\",\n  \"principal\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones"
+      }
+    },
+    {
+      "name": "Actualizar dirección",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"FACTURACION\",\n  \"calle\": \"Av. Sarasota\",\n  \"numero\": \"42-A\",\n  \"sector\": \"Bella Vista\",\n  \"ciudad\": \"Santo Domingo\",\n  \"provincia\": \"Distrito Nacional\",\n  \"codigoPostal\": \"10111\",\n  \"pais\": \"República Dominicana\",\n  \"referencia\": \"Torre A\",\n  \"principal\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones/{{direccionId}}"
+      }
+    },
+    {
+      "name": "Marcar dirección como principal",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones/{{direccionId}}/principal"
+      }
+    },
+    {
+      "name": "Eliminar dirección",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/clientes/{{clienteId}}/direcciones/{{direccionId}}"
+      }
+    }
+  ]
+}

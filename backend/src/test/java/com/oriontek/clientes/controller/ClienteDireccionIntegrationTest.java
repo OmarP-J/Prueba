@@ -126,6 +126,12 @@ class ClienteDireccionIntegrationTest {
 
         long dir3Id = objectMapper.readTree(dirResult.getResponse().getContentAsString()).get("id").asLong();
 
+        // Verificar que el GET individual de la dirección recién creada funciona (consistente con Location)
+        mockMvc.perform(get("/api/clientes/{clienteId}/direcciones/{direccionId}", clienteId, dir3Id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is((int) dir3Id)))
+                .andExpect(jsonPath("$.tipo", is("ENTREGA")));
+
         // Verificar que hay 3 direcciones y solo la tercera es principal
         mockMvc.perform(get("/api/clientes/{clienteId}/direcciones", clienteId))
                 .andExpect(status().isOk())
@@ -233,5 +239,22 @@ class ClienteDireccionIntegrationTest {
                         .content(validoJson))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status", is(409)));
+
+        // JSON malformado devuelve 400 estructurado
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{json-invalido"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)));
+
+        // Ruta inexistente devuelve 404 estructurado
+        mockMvc.perform(get("/api/ruta-inexistente"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status", is(404)));
+
+        // Actuator health responde UP
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("UP")));
     }
 }

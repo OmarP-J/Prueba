@@ -20,10 +20,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Handler de consultas (lado de lectura CQRS) para Cliente.
- * Usa transacciones de solo lectura y evita problemas N+1 al agrupar direcciones en batch.
- */
 @Service
 @Transactional(readOnly = true)
 public class ClienteQueryHandler {

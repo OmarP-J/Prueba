@@ -14,9 +14,6 @@ import com.oriontek.clientes.repository.ClienteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Handler de comandos (lado de escritura CQRS) para el agregado Cliente.
- */
 @Service
 public class ClienteCommandHandler {
 

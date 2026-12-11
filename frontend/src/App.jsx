@@ -12,6 +12,7 @@ import {
 } from './api/clientesApi.js';
 import ClienteDetallePanel from './components/ClienteDetallePanel.jsx';
 import ClienteModal from './components/ClienteModal.jsx';
+import ConfirmModal from './components/ConfirmModal.jsx';
 import DireccionModal from './components/DireccionModal.jsx';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
 
   const [clienteModalState, setClienteModalState] = useState({ open: false, cliente: null });
   const [direccionModalState, setDireccionModalState] = useState({ open: false, direccion: null });
+  const [confirmState, setConfirmState] = useState({ open: false, type: null, item: null, loading: false });
 
   const showToast = (msg) => {
     setToast(msg);
@@ -110,19 +112,8 @@ export default function App() {
     await fetchClientes();
   };
 
-  const handleDeleteCliente = async (cliente) => {
-    if (!window.confirm(`¿Eliminar al cliente ${cliente.nombre} ${cliente.apellido} y todas sus direcciones?`)) {
-      return;
-    }
-    try {
-      await eliminarCliente(cliente.id);
-      showToast('Cliente eliminado.');
-      setSelectedId(null);
-      setSelectedCliente(null);
-      await fetchClientes();
-    } catch (err) {
-      setBannerError(err.message || 'Error al eliminar el cliente');
-    }
+  const handleDeleteCliente = (cliente) => {
+    setConfirmState({ open: true, type: 'cliente', item: cliente, loading: false });
   };
 
   const handleSaveDireccion = async (payload) => {
@@ -149,17 +140,29 @@ export default function App() {
     }
   };
 
-  const handleDeleteDireccion = async (dir) => {
-    if (!selectedCliente) return;
-    if (!window.confirm(`¿Eliminar la dirección "${dir.calle} #${dir.numero}"?`)) {
-      return;
-    }
+  const handleDeleteDireccion = (dir) => {
+    setConfirmState({ open: true, type: 'direccion', item: dir, loading: false });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmState.item) return;
+    setConfirmState((prev) => ({ ...prev, loading: true }));
     try {
-      await eliminarDireccion(selectedCliente.id, dir.id);
-      showToast('Dirección eliminada.');
-      await Promise.all([fetchDetalle(selectedCliente.id), fetchClientes()]);
+      if (confirmState.type === 'cliente') {
+        await eliminarCliente(confirmState.item.id);
+        showToast('Cliente eliminado.');
+        setSelectedId(null);
+        setSelectedCliente(null);
+        await fetchClientes();
+      } else if (confirmState.type === 'direccion' && selectedCliente) {
+        await eliminarDireccion(selectedCliente.id, confirmState.item.id);
+        showToast('Dirección eliminada.');
+        await Promise.all([fetchDetalle(selectedCliente.id), fetchClientes()]);
+      }
+      setConfirmState({ open: false, type: null, item: null, loading: false });
     } catch (err) {
-      setBannerError(err.message || 'No se pudo eliminar la dirección');
+      setBannerError(err.message || 'No se pudo completar la eliminación');
+      setConfirmState({ open: false, type: null, item: null, loading: false });
     }
   };
 
@@ -174,11 +177,11 @@ export default function App() {
           <div className="topbar-actions">
             <a
               className="btn btn-secondary"
-              href="http://localhost:8080/swagger-ui.html"
+              href="/swagger-ui.html"
               target="_blank"
               rel="noreferrer"
             >
-              API Docs (Swagger)
+              API Docs
             </a>
             <button
               type="button"
@@ -324,6 +327,22 @@ export default function App() {
         isFirstAddress={(selectedCliente?.direcciones?.length || 0) === 0}
         onClose={() => setDireccionModalState({ open: false, direccion: null })}
         onSave={handleSaveDireccion}
+      />
+
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.type === 'cliente' ? 'Eliminar cliente' : 'Eliminar dirección'}
+        message={
+          confirmState.type === 'cliente' && confirmState.item
+            ? `¿Seguro que deseas eliminar a ${confirmState.item.nombre} ${confirmState.item.apellido} y todas sus direcciones?`
+            : confirmState.item
+              ? `¿Seguro que deseas eliminar la dirección "${confirmState.item.calle} #${confirmState.item.numero}"?`
+              : ''
+        }
+        confirmLabel="Eliminar"
+        loading={confirmState.loading}
+        onCancel={() => setConfirmState({ open: false, type: null, item: null, loading: false })}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

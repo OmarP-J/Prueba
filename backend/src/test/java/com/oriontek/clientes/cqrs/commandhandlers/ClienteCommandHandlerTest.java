@@ -49,7 +49,7 @@ class ClienteCommandHandlerTest {
                 "Santo Domingo", "Distrito Nacional", "10127", "República Dominicana", "Torre Corporativa", true
         );
         CrearClienteCommand command = new CrearClienteCommand(
-                "  María  ", " Rodrígez ", " 001-1111111-1 ", " MARIA@ORIONTEK.DO ", " 809-555-1234 ", true, List.of(dir1, dir2)
+                "  María  ", " Rodríguez ", " 001-1111111-1 ", " MARIA@ORIONTEK.DO ", " 809-555-1234 ", true, List.of(dir1, dir2)
         );
 
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-1111111-1")).thenReturn(false);

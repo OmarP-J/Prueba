@@ -3,6 +3,7 @@ package com.oriontek.clientes.domain;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ClienteDomainTest {
 
@@ -53,6 +54,16 @@ class ClienteDomainTest {
         assertThat(d1.isPrincipal()).isFalse();
         assertThat(d2.isPrincipal()).isFalse();
         assertThat(d3.isPrincipal()).isTrue();
+    }
+
+    @Test
+    void marcarDireccionInexistenteComoPrincipalLanzaExcepcion() {
+        Cliente cliente = new Cliente("Luis", "Pérez", "001-9876543-2", "luis@oriontek.do", "809-555-0202");
+        Direccion d1 = crearDireccion(10L, true);
+        cliente.agregarDireccion(d1);
+
+        assertThatThrownBy(() -> cliente.marcarDireccionComoPrincipal(999L))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static Direccion crearDireccion(Long id, boolean principal) {

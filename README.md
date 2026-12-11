@@ -1,91 +1,65 @@
-# OrionTek - Control de Clientes y Múltiples Direcciones
+# Control de Clientes
 
-Solución Fullstack desarrollada en **Java 21 + Spring Boot 3 (CQRS) + PostgreSQL** y **React.js (Vite)** para gestionar el registro de clientes de **OrionTek**, permitiendo que cada cliente cuente con **N direcciones** asociadas y una dirección principal consistente.
+Aplicación Fullstack para administrar clientes y sus múltiples direcciones (`1:N`), construida con Java 21 / Spring Boot 3 y React.
 
----
+## Stack
 
-## Arquitectura y Tecnologías
+- **Backend:** Java 21, Spring Boot 3, Spring Data JPA, Flyway, PostgreSQL 16 (y H2 para tests/perfil local), SpringDoc OpenAPI.
+- **Frontend:** React 18, Vite, Vitest.
+- **Contenedores:** Docker y Docker Compose.
 
-### Backend (`/backend`)
-- **Java 21** + **Spring Boot 3.3.0**
-- **Patrón CQRS (Command Query Responsibility Segregation)**:
-  - **Commands & CommandHandlers** (escritura transaccional): creación, actualización y eliminación de clientes y direcciones, garantizando invariantes del agregado (unicidad de correo y documento, exactamente una dirección principal cuando existen direcciones).
-  - **Queries & QueryHandlers** (lectura optimizada `readOnly = true`): consultas paginadas con carga en lote (*batch*) de direcciones para evitar el problema N+1.
-- **Spring Data JPA / Hibernate** con **PostgreSQL** (producción/Docker) y **H2** en modo PostgreSQL para pruebas y perfil local sin dependencias externas.
-- **Validación** con Jakarta Bean Validation (`@Valid`) y manejo centralizado de errores (`@RestControllerAdvice`).
-- **Documentación interactiva** con **SpringDoc OpenAPI / Swagger UI** (`/swagger-ui.html`).
-- **Pruebas unitarias y de integración** con JUnit 5, Mockito y `MockMvc`.
+## Decisiones de diseño
 
-### Frontend (`/frontend`)
-- **React 18 + Vite**
-- Búsqueda por nombre, apellido, correo o documento de identidad, filtro por estado (activos/inactivos) y paginación.
-- Registro y edición de clientes con 0 o N direcciones iniciales.
-- Panel de detalle para gestionar las N direcciones de cada cliente (agregar, editar, eliminar y marcar como principal).
-- Pruebas unitarias con **Vitest**.
+- **Separación de lecturas y escrituras (CQRS ligero):** Las operaciones de escritura (`CommandHandler`) van en transacciones de lectura/escritura y validan las reglas de negocio; las consultas (`QueryHandler`) corren con `readOnly = true` y agrupan direcciones en lote para evitar consultas N+1 en el listado.
+- **Integridad de direcciones:** Un cliente puede tener de `0` a `N` direcciones. Cuando tiene al menos una, siempre conserva una marcada como principal (si se elimina o se desmarca la principal existiendo otras, se promueve otra automáticamente).
+- **Esquema versionado:** La base de datos se crea con Flyway (`backend/src/main/resources/db/migration/V1__create_clientes_y_direcciones.sql`) y Hibernate valida el esquema al iniciar (`ddl-auto: validate`).
 
-### Infraestructura (`/docker-compose.yml`)
-- **PostgreSQL 16** + **Backend Spring Boot** + **Frontend React/Nginx**.
+## Cómo ejecutarlo
 
----
+### Con Docker Compose (PostgreSQL + Backend + Frontend)
 
-## Endpoints Principales de la API
-
-| Método | Ruta | Descripción |
-| --- | --- | --- |
-| `GET` | `/api/clientes` | Listar clientes paginados (`search`, `soloActivos`, `page`, `size`) |
-| `GET` | `/api/clientes/{id}` | Obtener detalle del cliente con sus N direcciones |
-| `POST` | `/api/clientes` | Crear cliente (con 0 o N direcciones iniciales) |
-| `PUT` | `/api/clientes/{id}` | Actualizar datos generales del cliente |
-| `DELETE` | `/api/clientes/{id}` | Eliminar cliente y sus direcciones en cascada |
-| `GET` | `/api/clientes/{clienteId}/direcciones` | Listar direcciones de un cliente |
-| `POST` | `/api/clientes/{clienteId}/direcciones` | Agregar una nueva dirección al cliente |
-| `PUT` | `/api/clientes/{clienteId}/direcciones/{direccionId}` | Actualizar una dirección existente |
-| `PATCH` | `/api/clientes/{clienteId}/direcciones/{direccionId}/principal` | Marcar dirección como principal |
-| `DELETE` | `/api/clientes/{clienteId}/direcciones/{direccionId}` | Eliminar dirección (promueve otra si era principal) |
-
-Swagger UI disponible en: `http://localhost:8080/swagger-ui.html`
-
----
-
-## Cómo ejecutar el proyecto
-
-### Opción 1: Con Docker Compose (PostgreSQL + Backend + Frontend)
 ```bash
+cp .env.example .env
+# Define POSTGRES_PASSWORD en .env
 docker compose up --build
 ```
+
 - Frontend: `http://localhost:3000`
-- Backend API / Swagger: `http://localhost:8080/swagger-ui.html`
-- PostgreSQL: `localhost:5432` (`oriontek_clientes`)
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Healthcheck: `http://localhost:8080/actuator/health`
 
-### Opción 2: Ejecución local para desarrollo
+### En local (sin Docker)
 
-#### Backend
-Con PostgreSQL local activo (o usando el perfil H2 `--spring.profiles.active=local`):
+**Backend** (usando el perfil `local` con H2 en modo PostgreSQL, o exportando `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` para PostgreSQL):
+
 ```bash
 cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=local
+mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
-#### Frontend
+**Frontend:**
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-El frontend estará disponible en `http://localhost:5173` (con proxy configurado hacia `/api` en `http://localhost:8080`).
 
----
+Disponible en `http://localhost:5173`.
 
-## Pruebas automatizadas
+## Documentación de la API
 
-### Backend (JUnit 5 + Mockito + MockMvc)
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **Colección Postman:** `docs/oriontek-clientes.postman_collection.json`
+
+## Pruebas
+
 ```bash
+# Backend (JUnit 5, Mockito, MockMvc + Flyway)
 cd backend
 mvn test
-```
 
-### Frontend (Vitest + Build)
-```bash
+# Frontend (Vitest + build de producción)
 cd frontend
 npm test
 npm run build

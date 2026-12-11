@@ -3,9 +3,6 @@ package com.oriontek.clientes.dto;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/**
- * Formato estándar para respuestas de error de la API.
- */
 public record ApiErrorResponse(
         LocalDateTime timestamp,
         int status,

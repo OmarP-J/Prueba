@@ -16,9 +16,6 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
-/**
- * Dirección asociada a un cliente (relación N:1).
- */
 @Entity
 @Table(
         name = "direcciones",

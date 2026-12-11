@@ -2,9 +2,6 @@ package com.oriontek.clientes.dto;
 
 import java.time.LocalDateTime;
 
-/**
- * Vista resumida de un cliente para listados (Query side).
- */
 public record ClienteResumenResponse(
         Long id,
         String nombre,

@@ -16,10 +16,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Entidad raíz del agregado Cliente.
- * Mantiene la relación 1:N con sus direcciones y encapsula las invariantes de negocio.
- */
 @Entity
 @Table(
         name = "clientes",
@@ -86,36 +82,34 @@ public class Cliente {
         this.fechaActualizacion = LocalDateTime.now();
     }
 
-    /**
-     * Agrega una dirección al cliente asegurando que siempre exista como máximo una dirección principal.
-     */
     public void agregarDireccion(Direccion direccion) {
         if (this.direcciones.isEmpty()) {
             direccion.setPrincipal(true);
         } else if (direccion.isPrincipal()) {
-            desmarcarOtrasPrincipales(null);
+            desmarcarPrincipales();
         }
         direccion.setCliente(this);
         this.direcciones.add(direccion);
     }
 
-    /**
-     * Marca una dirección existente como principal y desmarca las demás del mismo cliente.
-     */
     public void marcarDireccionComoPrincipal(Long direccionId) {
-        desmarcarOtrasPrincipales(direccionId);
+        boolean encontrada = false;
         for (Direccion dir : this.direcciones) {
             if (dir.getId() != null && dir.getId().equals(direccionId)) {
                 dir.setPrincipal(true);
+                encontrada = true;
+            } else {
+                dir.setPrincipal(false);
             }
+        }
+        if (!encontrada) {
+            throw new IllegalArgumentException("La dirección " + direccionId + " no pertenece al cliente.");
         }
     }
 
-    public void desmarcarOtrasPrincipales(Long direccionIdExcluida) {
+    private void desmarcarPrincipales() {
         for (Direccion dir : this.direcciones) {
-            if (direccionIdExcluida == null || !direccionIdExcluida.equals(dir.getId())) {
-                dir.setPrincipal(false);
-            }
+            dir.setPrincipal(false);
         }
     }
 
@@ -185,9 +179,5 @@ public class Cliente {
 
     public List<Direccion> getDirecciones() {
         return direcciones;
-    }
-
-    public void setDirecciones(List<Direccion> direcciones) {
-        this.direcciones = direcciones;
     }
 }

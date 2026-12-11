@@ -341,6 +341,25 @@ select:focus {
   color: var(--danger);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.modal-confirm {
+  max-width: 440px;
+}
+
+.confirm-message {
+  margin: 0.25rem 0 0;
+  color: #334155;
+  line-height: 1.5;
+}
+
 .btn-icon {
   background: transparent;
   border: none;

@@ -16,9 +16,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Handler de comandos (lado de escritura CQRS) para la gestión de las N direcciones de cada cliente.
- */
 @Service
 public class DireccionCommandHandler {
 

@@ -1,6 +1,8 @@
 package com.oriontek.clientes.cqrs.queryhandlers;
 
 import com.oriontek.clientes.cqrs.queries.ListarDireccionesPorClienteQuery;
+import com.oriontek.clientes.cqrs.queries.ObtenerDireccionPorIdQuery;
+import com.oriontek.clientes.domain.Direccion;
 import com.oriontek.clientes.dto.DireccionResponse;
 import com.oriontek.clientes.exception.ResourceNotFoundException;
 import com.oriontek.clientes.mapper.ClienteMapper;
@@ -10,9 +12,6 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Handler de consultas (lado de lectura CQRS) para Direccion.
- */
 @Service
 @Transactional(readOnly = true)
 public class DireccionQueryHandler {
@@ -39,5 +38,12 @@ public class DireccionQueryHandler {
                 .stream()
                 .map(clienteMapper::toDireccionResponse)
                 .toList();
+    }
+
+    public DireccionResponse handle(ObtenerDireccionPorIdQuery query) {
+        Direccion direccion = direccionRepository.findByIdAndClienteId(query.direccionId(), query.clienteId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Dirección " + query.direccionId() + " no encontrada para el cliente " + query.clienteId()));
+        return clienteMapper.toDireccionResponse(direccion);
     }
 }

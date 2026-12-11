@@ -13,11 +13,11 @@ public class OpenApiConfig {
     public OpenAPI oriontekOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("OrionTek - API de Control de Clientes y Direcciones")
-                        .description("API REST desarrollada con Spring Boot, arquitectura CQRS y PostgreSQL para gestionar clientes y sus N direcciones asociadas.")
+                        .title("OrionTek - API de Clientes y Direcciones")
+                        .description("API REST para el control de clientes y sus direcciones.")
                         .version("1.0.0")
                         .contact(new Contact()
-                                .name("Jaroly Omar Polanco Jiménez")
-                                .email("j.omar.polanco.j@gmail.com")));
+                                .name("Jaroly Omar Polanco")
+                                .email("jopjimenez21@gmail.com")));
     }
 }
