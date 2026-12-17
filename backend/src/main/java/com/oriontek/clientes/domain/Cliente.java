@@ -42,7 +42,7 @@ public class Cliente {
     @Column(nullable = false, unique = true, length = 150)
     private String correo;
 
-    @Column(nullable = false, length = 25)
+    @Column(nullable = false, unique = true, length = 25)
     private String telefono;
 
     @Column(nullable = false)

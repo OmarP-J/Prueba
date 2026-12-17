@@ -43,6 +43,25 @@ describe('clientesApi', () => {
     });
   });
 
+  it('lanza ApiRequestError 409 con el error en el campo telefono cuando el teléfono ya está en uso', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        status: 409,
+        message: 'Ya existe un cliente registrado con el teléfono: 809-555-1000',
+        fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 809-555-1000' },
+      }),
+    });
+
+    await expect(crearCliente({ telefono: '809-555-1000' })).rejects.toMatchObject({
+      name: 'ApiRequestError',
+      status: 409,
+      message: 'Ya existe un cliente registrado con el teléfono: 809-555-1000',
+      fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 809-555-1000' },
+    });
+  });
+
   it('retorna null en respuestas 204 No Content', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,

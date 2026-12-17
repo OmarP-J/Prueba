@@ -201,6 +201,67 @@ class ClienteDireccionIntegrationTest {
     }
 
     @Test
+    void telefonoRepetidoEnOtroClienteDevuelveConflicto() throws Exception {
+        String anaJson = """
+                {
+                  "nombre": "Ana",
+                  "apellido": "Pérez",
+                  "documentoIdentidad": "001-1000000-1",
+                  "correo": "ana@oriontek.do",
+                  "telefono": "809-555-1000"
+                }
+                """;
+        MvcResult anaResult = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(anaJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long anaId = objectMapper.readTree(anaResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Crear otro cliente con el mismo teléfono (con espacios) -> 409
+        String luisMismoTelefono = """
+                {
+                  "nombre": "Luis",
+                  "apellido": "Gómez",
+                  "documentoIdentidad": "001-2000000-2",
+                  "correo": "luis@oriontek.do",
+                  "telefono": "  809-555-1000  "
+                }
+                """;
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisMismoTelefono))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("Ya existe un cliente registrado con el teléfono: 809-555-1000")))
+                .andExpect(jsonPath("$.fieldErrors.telefono").exists());
+
+        // Con un teléfono distinto sí se crea
+        String luisJson = luisMismoTelefono.replace("809-555-1000", "809-555-2000");
+        MvcResult luisResult = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long luisId = objectMapper.readTree(luisResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Editar a Luis poniéndole el teléfono de Ana -> 409
+        mockMvc.perform(put("/api/clientes/{clienteId}", luisId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisMismoTelefono))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("Otro cliente ya utiliza el teléfono: 809-555-1000")))
+                .andExpect(jsonPath("$.fieldErrors.telefono").exists());
+
+        // Editar a Ana conservando su propio teléfono -> 200
+        mockMvc.perform(put("/api/clientes/{clienteId}", anaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(anaJson.replace("\"Ana\"", "\"Ana María\"")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre", is("Ana María")))
+                .andExpect(jsonPath("$.telefono", is("809-555-1000")));
+    }
+
+    @Test
     void validacionYDuplicadosDevuelvenErroresEstructurados() throws Exception {
         String invalidoJson = """
                 {

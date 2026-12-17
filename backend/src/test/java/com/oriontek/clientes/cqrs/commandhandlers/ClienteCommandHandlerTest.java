@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,6 +94,58 @@ class ClienteCommandHandlerTest {
         assertThatThrownBy(() -> handler.handle(command))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("correo");
+    }
+
+    @Test
+    void crearClienteConTelefonoDuplicadoLanzaExcepcionDeNegocio() {
+        CrearClienteCommand command = new CrearClienteCommand(
+                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", " 809-555-0000 ", true, List.of()
+        );
+        when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-2222222-2")).thenReturn(false);
+        when(clienteRepository.existsByCorreoIgnoreCase("juan@oriontek.do")).thenReturn(false);
+        when(clienteRepository.existsByTelefono("809-555-0000")).thenReturn(true);
+
+        assertThatThrownBy(() -> handler.handle(command))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("teléfono")
+                .extracting(ex -> ((BusinessRuleException) ex).getCampo())
+                .isEqualTo("telefono");
+        verify(clienteRepository, never()).save(any(Cliente.class));
+    }
+
+    @Test
+    void actualizarClienteConTelefonoDeOtroClienteLanzaExcepcionDeNegocio() {
+        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000");
+        existente.setId(7L);
+        ActualizarClienteCommand command = new ActualizarClienteCommand(
+                7L, "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-1111", true
+        );
+        when(clienteRepository.findWithDireccionesById(7L)).thenReturn(Optional.of(existente));
+        when(clienteRepository.existsByDocumentoIdentidadIgnoreCaseAndIdNot("001-2222222-2", 7L)).thenReturn(false);
+        when(clienteRepository.existsByCorreoIgnoreCaseAndIdNot("juan@oriontek.do", 7L)).thenReturn(false);
+        when(clienteRepository.existsByTelefonoAndIdNot("809-555-1111", 7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> handler.handle(command))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("teléfono");
+        verify(clienteRepository, never()).save(any(Cliente.class));
+    }
+
+    @Test
+    void actualizarClienteConservandoSuPropioTelefonoSeGuarda() {
+        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000");
+        existente.setId(7L);
+        ActualizarClienteCommand command = new ActualizarClienteCommand(
+                7L, "Juan Carlos", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000", true
+        );
+        when(clienteRepository.findWithDireccionesById(7L)).thenReturn(Optional.of(existente));
+        when(clienteRepository.existsByTelefonoAndIdNot("809-555-0000", 7L)).thenReturn(false);
+        when(clienteRepository.save(any(Cliente.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ClienteResponse response = handler.handle(command);
+
+        assertThat(response.nombre()).isEqualTo("Juan Carlos");
+        assertThat(response.telefono()).isEqualTo("809-555-0000");
     }
 
     @Test

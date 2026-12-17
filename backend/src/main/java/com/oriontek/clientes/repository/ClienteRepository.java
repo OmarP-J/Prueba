@@ -19,6 +19,10 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
     boolean existsByDocumentoIdentidadIgnoreCaseAndIdNot(String documentoIdentidad, Long id);
 
+    boolean existsByTelefono(String telefono);
+
+    boolean existsByTelefonoAndIdNot(String telefono, Long id);
+
     @EntityGraph(attributePaths = "direcciones")
     Optional<Cliente> findWithDireccionesById(Long id);
 
