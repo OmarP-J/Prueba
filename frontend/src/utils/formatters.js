@@ -42,7 +42,11 @@ export function validateClienteForm(form) {
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo.trim())) {
     errors.correo = 'El correo no tiene un formato válido';
   }
-  if (!form.telefono?.trim()) errors.telefono = 'El teléfono es obligatorio';
+  if (!form.telefono?.trim()) {
+    errors.telefono = 'El teléfono es obligatorio';
+  } else if (!/^\d{7,15}$/.test(form.telefono.trim())) {
+    errors.telefono = 'El teléfono solo puede contener números, sin guiones ni espacios (entre 7 y 15 dígitos)';
+  }
   return errors;
 }
 
@@ -56,4 +60,9 @@ export function validateDireccionForm(dir) {
   if (!dir.provincia?.trim()) errors.provincia = 'La provincia es obligatoria';
   if (!dir.pais?.trim()) errors.pais = 'El país es obligatorio';
   return errors;
+}
+
+/** Deja solo los dígitos de lo que el usuario escribe en el campo teléfono. */
+export function soloDigitos(valor) {
+  return (valor ?? '').replace(/\D/g, '');
 }

@@ -49,16 +49,16 @@ describe('clientesApi', () => {
       status: 409,
       json: async () => ({
         status: 409,
-        message: 'Ya existe un cliente registrado con el teléfono: 809-555-1000',
-        fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 809-555-1000' },
+        message: 'Ya existe un cliente registrado con el teléfono: 8095551000',
+        fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 8095551000' },
       }),
     });
 
-    await expect(crearCliente({ telefono: '809-555-1000' })).rejects.toMatchObject({
+    await expect(crearCliente({ telefono: '8095551000' })).rejects.toMatchObject({
       name: 'ApiRequestError',
       status: 409,
-      message: 'Ya existe un cliente registrado con el teléfono: 809-555-1000',
-      fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 809-555-1000' },
+      message: 'Ya existe un cliente registrado con el teléfono: 8095551000',
+      fieldErrors: { telefono: 'Ya existe un cliente registrado con el teléfono: 8095551000' },
     });
   });
 

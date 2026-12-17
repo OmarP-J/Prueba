@@ -50,7 +50,7 @@ class ClienteCommandHandlerTest {
                 "Santo Domingo", "Distrito Nacional", "10127", "República Dominicana", "Torre Corporativa", true
         );
         CrearClienteCommand command = new CrearClienteCommand(
-                "  María  ", " Rodríguez ", " 001-1111111-1 ", " MARIA@ORIONTEK.DO ", " 809-555-1234 ", true, List.of(dir1, dir2)
+                "  María  ", " Rodríguez ", " 001-1111111-1 ", " MARIA@ORIONTEK.DO ", " 8095551234 ", true, List.of(dir1, dir2)
         );
 
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-1111111-1")).thenReturn(false);
@@ -74,7 +74,7 @@ class ClienteCommandHandlerTest {
     @Test
     void crearClienteConDocumentoDuplicadoLanzaExcepcionDeNegocio() {
         CrearClienteCommand command = new CrearClienteCommand(
-                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000", true, List.of()
+                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000", true, List.of()
         );
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-2222222-2")).thenReturn(true);
 
@@ -86,7 +86,7 @@ class ClienteCommandHandlerTest {
     @Test
     void crearClienteConCorreoDuplicadoLanzaExcepcionDeNegocio() {
         CrearClienteCommand command = new CrearClienteCommand(
-                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000", true, List.of()
+                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000", true, List.of()
         );
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-2222222-2")).thenReturn(false);
         when(clienteRepository.existsByCorreoIgnoreCase("juan@oriontek.do")).thenReturn(true);
@@ -99,11 +99,11 @@ class ClienteCommandHandlerTest {
     @Test
     void crearClienteConTelefonoDuplicadoLanzaExcepcionDeNegocio() {
         CrearClienteCommand command = new CrearClienteCommand(
-                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", " 809-555-0000 ", true, List.of()
+                "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", " 8095550000 ", true, List.of()
         );
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCase("001-2222222-2")).thenReturn(false);
         when(clienteRepository.existsByCorreoIgnoreCase("juan@oriontek.do")).thenReturn(false);
-        when(clienteRepository.existsByTelefono("809-555-0000")).thenReturn(true);
+        when(clienteRepository.existsByTelefono("8095550000")).thenReturn(true);
 
         assertThatThrownBy(() -> handler.handle(command))
                 .isInstanceOf(BusinessRuleException.class)
@@ -115,15 +115,15 @@ class ClienteCommandHandlerTest {
 
     @Test
     void actualizarClienteConTelefonoDeOtroClienteLanzaExcepcionDeNegocio() {
-        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000");
+        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000");
         existente.setId(7L);
         ActualizarClienteCommand command = new ActualizarClienteCommand(
-                7L, "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-1111", true
+                7L, "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095551111", true
         );
         when(clienteRepository.findWithDireccionesById(7L)).thenReturn(Optional.of(existente));
         when(clienteRepository.existsByDocumentoIdentidadIgnoreCaseAndIdNot("001-2222222-2", 7L)).thenReturn(false);
         when(clienteRepository.existsByCorreoIgnoreCaseAndIdNot("juan@oriontek.do", 7L)).thenReturn(false);
-        when(clienteRepository.existsByTelefonoAndIdNot("809-555-1111", 7L)).thenReturn(true);
+        when(clienteRepository.existsByTelefonoAndIdNot("8095551111", 7L)).thenReturn(true);
 
         assertThatThrownBy(() -> handler.handle(command))
                 .isInstanceOf(BusinessRuleException.class)
@@ -133,25 +133,25 @@ class ClienteCommandHandlerTest {
 
     @Test
     void actualizarClienteConservandoSuPropioTelefonoSeGuarda() {
-        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000");
+        Cliente existente = new Cliente("Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000");
         existente.setId(7L);
         ActualizarClienteCommand command = new ActualizarClienteCommand(
-                7L, "Juan Carlos", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000", true
+                7L, "Juan Carlos", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000", true
         );
         when(clienteRepository.findWithDireccionesById(7L)).thenReturn(Optional.of(existente));
-        when(clienteRepository.existsByTelefonoAndIdNot("809-555-0000", 7L)).thenReturn(false);
+        when(clienteRepository.existsByTelefonoAndIdNot("8095550000", 7L)).thenReturn(false);
         when(clienteRepository.save(any(Cliente.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ClienteResponse response = handler.handle(command);
 
         assertThat(response.nombre()).isEqualTo("Juan Carlos");
-        assertThat(response.telefono()).isEqualTo("809-555-0000");
+        assertThat(response.telefono()).isEqualTo("8095550000");
     }
 
     @Test
     void actualizarClienteInexistenteLanzaNotFound() {
         ActualizarClienteCommand command = new ActualizarClienteCommand(
-                99L, "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "809-555-0000", true
+                99L, "Juan", "Díaz", "001-2222222-2", "juan@oriontek.do", "8095550000", true
         );
         when(clienteRepository.findWithDireccionesById(99L)).thenReturn(Optional.empty());
 

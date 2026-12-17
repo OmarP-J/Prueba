@@ -1,9 +1,17 @@
--- Regla de negocio: un teléfono no puede estar registrado en dos clientes distintos.
---
--- Paso 1: si ya existen teléfonos repetidos (datos cargados antes de esta regla),
--- el cliente más antiguo (id menor) conserva su teléfono y a los demás se les
--- marca el teléfono con el sufijo "-DUP-<id>" para que sea único y fácil de
--- identificar y corregir desde la pantalla de edición.
+-- Reglas de negocio para el teléfono:
+--   1) Solo puede contener números (sin guiones, espacios ni paréntesis).
+--   2) No puede estar registrado en dos clientes distintos.
+
+-- Paso 1: dejar solo los dígitos en los teléfonos ya guardados
+-- (por ejemplo "809-555-1000" pasa a ser "8095551000").
+UPDATE clientes
+SET telefono = REGEXP_REPLACE(telefono, '[^0-9]', '', 'g')
+WHERE telefono <> REGEXP_REPLACE(telefono, '[^0-9]', '', 'g');
+
+-- Paso 2: si después de limpiar hay teléfonos repetidos, el cliente más antiguo
+-- (id menor) conserva el suyo y a los demás se les agrega el sufijo "-DUP-<id>".
+-- Ese sufijo no es un teléfono válido a propósito: así el registro queda
+-- identificado y la aplicación obliga a corregirlo al editar el cliente.
 UPDATE clientes c
 SET telefono = SUBSTRING(c.telefono, 1, 12) || '-DUP-' || CAST(c.id AS VARCHAR(12))
 WHERE EXISTS (
@@ -13,5 +21,5 @@ WHERE EXISTS (
       AND otro.id < c.id
 );
 
--- Paso 2: la base de datos garantiza la unicidad aunque lleguen dos peticiones a la vez.
+-- Paso 3: la base de datos garantiza la unicidad aunque lleguen dos peticiones a la vez.
 CREATE UNIQUE INDEX uk_clientes_telefono ON clientes (telefono);

@@ -53,7 +53,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Laura\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"809-555-8899\",\n  \"activo\": true,\n  \"direcciones\": [\n    {\n      \"tipo\": \"RESIDENCIAL\",\n      \"calle\": \"Av. Sarasota\",\n      \"numero\": \"42\",\n      \"sector\": \"Bella Vista\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10111\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Edificio Mirador\",\n      \"principal\": true\n    },\n    {\n      \"tipo\": \"OFICINA\",\n      \"calle\": \"Av. 27 de Febrero\",\n      \"numero\": \"310\",\n      \"sector\": \"Evaristo Morales\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10130\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Piso 5\",\n      \"principal\": false\n    }\n  ]\n}"
+          "raw": "{\n  \"nombre\": \"Laura\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"8095558899\",\n  \"activo\": true,\n  \"direcciones\": [\n    {\n      \"tipo\": \"RESIDENCIAL\",\n      \"calle\": \"Av. Sarasota\",\n      \"numero\": \"42\",\n      \"sector\": \"Bella Vista\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10111\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Edificio Mirador\",\n      \"principal\": true\n    },\n    {\n      \"tipo\": \"OFICINA\",\n      \"calle\": \"Av. 27 de Febrero\",\n      \"numero\": \"310\",\n      \"sector\": \"Evaristo Morales\",\n      \"ciudad\": \"Santo Domingo\",\n      \"provincia\": \"Distrito Nacional\",\n      \"codigoPostal\": \"10130\",\n      \"pais\": \"República Dominicana\",\n      \"referencia\": \"Piso 5\",\n      \"principal\": false\n    }\n  ]\n}"
         },
         "url": "{{baseUrl}}/api/clientes"
       }
@@ -70,7 +70,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Laura Carolina\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"809-555-9900\",\n  \"activo\": true\n}"
+          "raw": "{\n  \"nombre\": \"Laura Carolina\",\n  \"apellido\": \"Martínez\",\n  \"documentoIdentidad\": \"001-5556667-8\",\n  \"correo\": \"laura.martinez@oriontek.do\",\n  \"telefono\": \"8095559900\",\n  \"activo\": true\n}"
         },
         "url": "{{baseUrl}}/api/clientes/{{clienteId}}"
       }

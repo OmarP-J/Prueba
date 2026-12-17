@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyDireccion,
+  soloDigitos,
   formatDireccionLinea,
   validateClienteForm,
   validateDireccionForm,
@@ -24,13 +25,33 @@ describe('formatters y validaciones', () => {
       apellido: 'Pérez',
       documentoIdentidad: '',
       correo: 'invalido',
-      telefono: '809-555-0000',
+      telefono: '8095550000',
     });
 
     expect(errors.nombre).toBeDefined();
     expect(errors.documentoIdentidad).toBeDefined();
     expect(errors.correo).toBeDefined();
     expect(errors.apellido).toBeUndefined();
+  });
+
+  it('el teléfono solo acepta números', () => {
+    const base = {
+      nombre: 'Ana',
+      apellido: 'Pérez',
+      documentoIdentidad: '001',
+      correo: 'ana@oriontek.do',
+    };
+    expect(validateClienteForm({ ...base, telefono: '8095550000' }).telefono).toBeUndefined();
+    expect(validateClienteForm({ ...base, telefono: '809-555-0000' }).telefono).toMatch(/solo puede contener números/);
+    expect(validateClienteForm({ ...base, telefono: '809 555 0000' }).telefono).toBeDefined();
+    expect(validateClienteForm({ ...base, telefono: '(809)5550000' }).telefono).toBeDefined();
+    expect(validateClienteForm({ ...base, telefono: '123' }).telefono).toBeDefined();
+  });
+
+  it('soloDigitos elimina guiones, espacios y otros símbolos', () => {
+    expect(soloDigitos('(809) 555-0000')).toBe('8095550000');
+    expect(soloDigitos('abc')).toBe('');
+    expect(soloDigitos(undefined)).toBe('');
   });
 
   it('valida campos requeridos de dirección', () => {
