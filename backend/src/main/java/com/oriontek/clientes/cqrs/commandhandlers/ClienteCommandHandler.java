@@ -29,12 +29,16 @@ public class ClienteCommandHandler {
     public ClienteResponse handle(CrearClienteCommand command) {
         String documento = command.documentoIdentidad().trim();
         String correo = command.correo().trim().toLowerCase();
+        String telefono = command.telefono().trim();
 
         if (clienteRepository.existsByDocumentoIdentidadIgnoreCase(documento)) {
-            throw new BusinessRuleException("Ya existe un cliente registrado con el documento: " + documento);
+            throw new BusinessRuleException("Ya existe un cliente registrado con el documento: " + documento, "documentoIdentidad");
         }
         if (clienteRepository.existsByCorreoIgnoreCase(correo)) {
-            throw new BusinessRuleException("Ya existe un cliente registrado con el correo: " + correo);
+            throw new BusinessRuleException("Ya existe un cliente registrado con el correo: " + correo, "correo");
+        }
+        if (clienteRepository.existsByTelefono(telefono)) {
+            throw new BusinessRuleException("Ya existe un cliente registrado con el teléfono: " + telefono, "telefono");
         }
 
         Cliente cliente = new Cliente(
@@ -42,7 +46,7 @@ public class ClienteCommandHandler {
                 command.apellido().trim(),
                 documento,
                 correo,
-                command.telefono().trim()
+                telefono
         );
         if (command.activo() != null) {
             cliente.setActivo(command.activo());
@@ -77,19 +81,23 @@ public class ClienteCommandHandler {
 
         String documento = command.documentoIdentidad().trim();
         String correo = command.correo().trim().toLowerCase();
+        String telefono = command.telefono().trim();
 
         if (clienteRepository.existsByDocumentoIdentidadIgnoreCaseAndIdNot(documento, cliente.getId())) {
-            throw new BusinessRuleException("Otro cliente ya utiliza el documento: " + documento);
+            throw new BusinessRuleException("Otro cliente ya utiliza el documento: " + documento, "documentoIdentidad");
         }
         if (clienteRepository.existsByCorreoIgnoreCaseAndIdNot(correo, cliente.getId())) {
-            throw new BusinessRuleException("Otro cliente ya utiliza el correo: " + correo);
+            throw new BusinessRuleException("Otro cliente ya utiliza el correo: " + correo, "correo");
+        }
+        if (clienteRepository.existsByTelefonoAndIdNot(telefono, cliente.getId())) {
+            throw new BusinessRuleException("Otro cliente ya utiliza el teléfono: " + telefono, "telefono");
         }
 
         cliente.setNombre(command.nombre().trim());
         cliente.setApellido(command.apellido().trim());
         cliente.setDocumentoIdentidad(documento);
         cliente.setCorreo(correo);
-        cliente.setTelefono(command.telefono().trim());
+        cliente.setTelefono(telefono);
         if (command.activo() != null) {
             cliente.setActivo(command.activo());
         }

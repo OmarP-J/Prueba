@@ -3,6 +3,7 @@ package com.oriontek.clientes.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -25,7 +26,8 @@ public record ClienteRequest(
         String correo,
 
         @NotBlank(message = "El teléfono es obligatorio")
-        @Size(max = 25, message = "El teléfono no puede superar 25 caracteres")
+        @Pattern(regexp = "^\\s*\\d{7,15}\\s*$",
+                message = "El teléfono solo puede contener números, sin guiones ni espacios (entre 7 y 15 dígitos)")
         String telefono,
 
         Boolean activo,

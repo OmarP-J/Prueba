@@ -48,7 +48,7 @@ class ClienteDireccionIntegrationTest {
                   "apellido": "Martínez",
                   "documentoIdentidad": "001-5556667-8",
                   "correo": "laura.martinez@oriontek.do",
-                  "telefono": "809-555-8899",
+                  "telefono": "8095558899",
                   "activo": true,
                   "direcciones": [
                     {
@@ -182,7 +182,7 @@ class ClienteDireccionIntegrationTest {
                   "apellido": "Martínez",
                   "documentoIdentidad": "001-5556667-8",
                   "correo": "laura.martinez@oriontek.do",
-                  "telefono": "809-555-9900",
+                  "telefono": "8095559900",
                   "activo": true
                 }
                 """;
@@ -198,6 +198,103 @@ class ClienteDireccionIntegrationTest {
 
         mockMvc.perform(get("/api/clientes/{clienteId}", clienteId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void telefonoConGuionesOLetrasDevuelveErrorDeValidacion() throws Exception {
+        String plantilla = """
+                {
+                  "nombre": "Ana",
+                  "apellido": "Pérez",
+                  "documentoIdentidad": "001-1000000-1",
+                  "correo": "ana@oriontek.do",
+                  "telefono": "%s"
+                }
+                """;
+        for (String invalido : new String[]{"809-555-1000", "809 555 1000", "(809)5551000", "80955510ab", "123"}) {
+            mockMvc.perform(post("/api/clientes")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(plantilla.formatted(invalido)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.telefono",
+                            is("El teléfono solo puede contener números, sin guiones ni espacios (entre 7 y 15 dígitos)")));
+        }
+
+        MvcResult creado = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantilla.formatted("8095551000")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.telefono", is("8095551000")))
+                .andReturn();
+        long id = objectMapper.readTree(creado.getResponse().getContentAsString()).get("id").asLong();
+
+        // Al editar también se rechaza un teléfono con guiones
+        mockMvc.perform(put("/api/clientes/{clienteId}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(plantilla.formatted("809-555-1000")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.telefono").exists());
+    }
+
+    @Test
+    void telefonoRepetidoEnOtroClienteDevuelveConflicto() throws Exception {
+        String anaJson = """
+                {
+                  "nombre": "Ana",
+                  "apellido": "Pérez",
+                  "documentoIdentidad": "001-1000000-1",
+                  "correo": "ana@oriontek.do",
+                  "telefono": "8095551000"
+                }
+                """;
+        MvcResult anaResult = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(anaJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long anaId = objectMapper.readTree(anaResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Crear otro cliente con el mismo teléfono (con espacios) -> 409
+        String luisMismoTelefono = """
+                {
+                  "nombre": "Luis",
+                  "apellido": "Gómez",
+                  "documentoIdentidad": "001-2000000-2",
+                  "correo": "luis@oriontek.do",
+                  "telefono": "  8095551000  "
+                }
+                """;
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisMismoTelefono))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("Ya existe un cliente registrado con el teléfono: 8095551000")))
+                .andExpect(jsonPath("$.fieldErrors.telefono").exists());
+
+        // Con un teléfono distinto sí se crea
+        String luisJson = luisMismoTelefono.replace("8095551000", "8095552000");
+        MvcResult luisResult = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisJson))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long luisId = objectMapper.readTree(luisResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Editar a Luis poniéndole el teléfono de Ana -> 409
+        mockMvc.perform(put("/api/clientes/{clienteId}", luisId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(luisMismoTelefono))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("Otro cliente ya utiliza el teléfono: 8095551000")))
+                .andExpect(jsonPath("$.fieldErrors.telefono").exists());
+
+        // Editar a Ana conservando su propio teléfono -> 200
+        mockMvc.perform(put("/api/clientes/{clienteId}", anaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(anaJson.replace("\"Ana\"", "\"Ana María\"")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre", is("Ana María")))
+                .andExpect(jsonPath("$.telefono", is("8095551000")));
     }
 
     @Test
@@ -225,7 +322,7 @@ class ClienteDireccionIntegrationTest {
                   "apellido": "Castillo",
                   "documentoIdentidad": "001-7778889-0",
                   "correo": "pedro@oriontek.do",
-                  "telefono": "809-555-7788"
+                  "telefono": "8095557788"
                 }
                 """;
 

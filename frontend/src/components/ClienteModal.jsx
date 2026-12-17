@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   TIPOS_DIRECCION,
   emptyDireccion,
+  soloDigitos,
   validateClienteForm,
   validateDireccionForm,
 } from '../utils/formatters.js';
@@ -193,8 +194,10 @@ export default function ClienteModal({ open, cliente, onClose, onSave }) {
               <span>Teléfono *</span>
               <input
                 value={form.telefono}
-                onChange={(e) => handleFieldChange('telefono', e.target.value)}
-                placeholder="809-555-0100"
+                onChange={(e) => handleFieldChange('telefono', soloDigitos(e.target.value))}
+                inputMode="numeric"
+                maxLength={15}
+                placeholder="8095550100"
               />
               {errors.telefono && <small className="field-error">{errors.telefono}</small>}
             </label>

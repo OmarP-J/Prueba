@@ -35,8 +35,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiErrorResponse> handleBusinessRule(BusinessRuleException ex) {
+        Map<String, String> fieldErrors = ex.getCampo() == null
+                ? Map.of()
+                : Map.of(ex.getCampo(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiErrorResponse(HttpStatus.CONFLICT.value(), "Conflicto de negocio", ex.getMessage()));
+                .body(new ApiErrorResponse(HttpStatus.CONFLICT.value(), "Conflicto de negocio", ex.getMessage(), fieldErrors));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
